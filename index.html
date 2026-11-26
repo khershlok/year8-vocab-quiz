@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Year 8 French Vocab Quiz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Round 1 asks every word once in a random order; each later round asks only the ones missed in the round before. */
+:root {
+  --bg: #f1eff6; --card: #fcfbfe; --ink: #221f33; --muted: #625d78; --line: #d5d1e2;
+  --accent: #2b4fb3; --good: #2f7a4f; --bad: #b3352a; --warn: #9a6a0a; --soft: #e7e4f0;
+  --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root {
+  --bg: #15131f; --card: #1e1b2b; --ink: #e8e5f2; --muted: #9c97b3; --line: #332f46;
+  --accent: #8aa6ff; --good: #63c08a; --bad: #f07a6c; --warn: #e0b354; --soft: #262236; color-scheme: dark } }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); }
+body { font-family: var(--body); font-size: 16px; line-height: 1.5; padding: 0 16px; }
+.wrap { max-width: 580px; margin: 0 auto; padding: 28px 0 48px; display: flex; flex-direction: column; gap: 20px; }
+
+header { display: flex; justify-content: space-between; align-items: end; gap: 12px; flex-wrap: wrap; }
+h1 { font-family: var(--display); font-weight: 800; font-size: 2rem; margin: 0; letter-spacing: -0.02em; line-height: 1; }
+h1 span { color: var(--accent); }
+.sub { color: var(--muted); font-size: .9rem; margin: 4px 0 0; }
+.stats { display: flex; gap: 18px; font-family: var(--mono); font-size: .8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.stats b { display: block; font-size: 1.25rem; color: var(--ink); font-weight: 500; }
+
+.bar { height: 6px; background: var(--soft); border-radius: 3px; overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .25s; }
+
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 28px 24px 24px; display: flex; flex-direction: column; gap: 18px; }
+.label { font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+.label .dir { color: var(--accent); font-weight: 700; }
+.prompt { font-family: var(--display); font-weight: 800; font-size: clamp(1.7rem, 7vw, 2.5rem); line-height: 1.1; margin: 0; text-wrap: balance; }
+.hint { color: var(--muted); font-size: .9rem; margin: -10px 0 0; }
+
+form { display: flex; gap: 8px; }
+input[type=text] { flex: 1; min-width: 0; font: 500 1.2rem var(--body); padding: 12px 14px; border-radius: 10px; border: 2px solid var(--line); background: var(--bg); color: var(--ink); }
+input[type=text]:focus { outline: none; border-color: var(--ink); }
+input.ok { border-color: var(--good); }
+input.no { border-color: var(--bad); }
+button { font: 700 1rem var(--body); border-radius: 10px; border: 0; cursor: pointer; padding: 12px 18px; }
+button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.primary { background: var(--ink); color: var(--bg); }
+.ghost { background: transparent; color: var(--muted); border: 1px solid var(--line); padding: 8px 12px; font-size: .85rem; }
+.accents { display: flex; gap: 6px; flex-wrap: wrap; }
+.accents button { background: var(--soft); color: var(--ink); padding: 6px 12px; font-size: 1rem; }
+
+.feedback { border-radius: 10px; padding: 12px 14px; font-size: 1rem; }
+.feedback.ok { background: color-mix(in srgb, var(--good) 14%, transparent); }
+.feedback.no { background: color-mix(in srgb, var(--bad) 14%, transparent); }
+.feedback strong { display: block; font-size: 1.05rem; }
+.feedback .ans { font-family: var(--display); font-weight: 800; font-size: 1.3rem; }
+.feedback .note { color: var(--muted); font-size: .88rem; margin-top: 4px; }
+.feedback .warn { color: var(--warn); font-size: .9rem; margin-top: 4px; }
+.after { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+.modes { display: flex; gap: 6px; flex-wrap: wrap; }
+.modes button { background: var(--soft); color: var(--ink); padding: 8px 12px; font-size: .9rem; font-weight: 400; }
+.modes button[aria-pressed=true] { background: var(--accent); color: #fff; font-weight: 700; }
+
+.big { font-family: var(--display); font-weight: 800; font-size: 1.6rem; margin: 0; line-height: 1.15; }
+ul.missed { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+ul.missed li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 12px; background: var(--soft); border-radius: 8px; }
+ul.missed li span:last-child { color: var(--muted); text-align: right; }
+footer { color: var(--muted); font-size: .82rem; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Vocab <span>Quiz</span></h1>
+      <p class="sub">Year 8 French: 48 words and phrases</p>
+    </div>
+    <div class="stats">
+      <div>Round<b id="sRound">1</b></div>
+      <div>Left<b id="sLeft">48</b></div>
+      <div>Wrong<b id="sWrong">0</b></div>
+    </div>
+  </header>
+  <div class="bar"><i id="bar"></i></div>
+
+  <!-- quiz card -->
+  <section class="card" id="quiz">
+    <div class="label"><span class="dir" id="dir">French → English</span><span id="pos"></span></div>
+    <p class="prompt" id="prompt"></p>
+    <p class="hint" id="hint" hidden></p>
+    <form id="form" autocomplete="off">
+      <input type="text" id="answer" placeholder="Type the meaning" autocapitalize="off" spellcheck="false" aria-label="Your answer">
+      <button class="primary" id="check">Check</button>
+    </form>
+    <div class="accents" id="accents" hidden>
+      <button type="button">é</button><button type="button">è</button><button type="button">ê</button><button type="button">à</button><button type="button">â</button><button type="button">î</button><button type="button">ô</button><button type="button">ç</button><button type="button">û</button>
+    </div>
+    <div id="fb" hidden></div>
+    <div class="after" id="after" hidden>
+      <button class="primary" id="next">Next →</button>
+      <button class="ghost" id="override" hidden>I was right, count it</button>
+    </div>
+    <div class="after" id="skipRow">
+      <button class="ghost" id="dontknow" type="button">I don’t know</button>
+    </div>
+  </section>
+
+  <!-- between rounds / finished -->
+  <section class="card" id="between" hidden>
+    <p class="big" id="bTitle"></p>
+    <p class="sub" id="bText" style="margin:0"></p>
+    <ul class="missed" id="bList"></ul>
+    <div class="after"><button class="primary" id="bGo"></button></div>
+  </section>
+
+  <section class="card">
+    <div class="label"><span>Question direction</span></div>
+    <div class="modes" id="modes">
+      <button type="button" data-mode="fe" aria-pressed="true">French → English</button>
+      <button type="button" data-mode="ef" aria-pressed="false">English → French</button>
+      <button type="button" data-mode="mix" aria-pressed="false">Mixed</button>
+    </div>
+    <p class="sub" style="margin:0">Changing direction starts a new quiz.</p>
+  </section>
+
+  <footer>
+    <span>Press Enter to check, Enter again for the next word.</span>
+    <button class="ghost" id="restart" type="button">Start again</button>
+  </footer>
+</div>
+
+<script>
+// fr / en: what is shown. fa / ea: extra answers accepted (on top of every "/"-separated part of fr / en).
+const WORDS = [
+  // Good words
+  {fr:'aîné(e)', en:'elder / older', ea:['eldest','oldest','older sibling'], fa:['aîné','aînée']},
+  {fr:'environ', en:'around / about', ea:['approximately','roughly']},
+  {fr:'pendant', en:'during', ea:['for']},
+  {fr:'surtout', en:'especially', ea:['above all','mainly','mostly']},
+  {fr:'impoli(e)', en:'rude', ea:['impolite'], fa:['impoli','impolie']},
+  {fr:'le cadet / la cadette', en:'the youngest', ea:['youngest child','younger','the younger one','youngest sibling'], fa:['cadet','cadette']},
+  {fr:'prendre', en:'to take / to have', ea:['take','have']},
+  {fr:'devoir', en:'to have to / must', ea:['have to','to must','should','to owe']},
+  {fr:'ensuite', en:'next / then', ea:['afterwards','after that']},
+  {fr:'enfin', en:'finally', ea:['at last','lastly']},
+  {fr:'enseigner', en:'to teach'},
+  {fr:'un cadeau', en:'a present', ea:['a gift']},
+  {fr:'retrouver', en:'to meet up with', ea:['to meet','to meet up','to find again']},
+  {fr:'un emploi', en:'a job', ea:['employment']},
+  {fr:'du travail', en:'work', ea:['some work','a job','labour'], fa:['le travail','travail']},
+  {fr:'avoir besoin de', en:'to need (to)', ea:['to need','to need to','need']},
+  {fr:'avec un peu de chance', en:'hopefully / with luck', ea:['with a bit of luck','with a little luck','with a little bit of luck','luckily'], fa:['un peu de chance']},
+  {fr:'tôt', en:'early'},
+  {fr:'tard', en:'late'},
+  // Vocabulary, page 2
+  {fr:'laisser', en:'to leave / to put (something) down', ea:['to put down','to let','to leave something']},
+  {fr:'perdre', en:'to lose'},
+  {fr:'se rendre (à)', en:'to go (to) / to get oneself to', ea:['to go','to go to','to get to','to make your way to','to get oneself to'], fa:['se rendre','se rendre à']},
+  {fr:'se présenter', en:'to show up', ea:['to turn up','to introduce oneself','to introduce yourself','to present oneself','to appear']},
+  {fr:'récupérer', en:'to collect', ea:['to pick up','to get back','to recover','to fetch']},
+  {fr:'casser', en:'to break'},
+  {fr:'dormir', en:'to sleep'},
+  {fr:'rêver de', en:'to dream of', ea:['to dream about','to dream'], fa:['rêver']},
+  {fr:'commencer à (+ infinitive)', en:'to start to', ea:['to begin to','to start','to begin','to start doing','to begin doing'], fa:['commencer à','commencer a','commencer']},
+  {fr:'pleurer', en:'to cry', ea:['to weep']},
+  {fr:'se mettre à', en:'to start doing something', ea:['to start','to begin','to start to','to begin to','to start doing','to begin doing something','to set about']},
+  {fr:'le couloir', en:'the corridor', ea:['the hallway','the hall','the hall way'], fa:['couloir','un couloir']},
+  {fr:'un repas', en:'a meal'},
+  {fr:'le lac', en:'the lake'},
+  {fr:'pendant que', en:'while', ea:['whilst']},
+  {fr:'silencieux / silencieuse', en:'silent', ea:['quiet']},
+  // Vocabulary, page 3
+  {fr:'seul(e) / seulement', en:'only / just / alone', ea:['just once','only once','on my own','on your own','by oneself'], fa:['seul','seule','seulement','une seule fois']},
+  {fr:'d’habitude', en:'normally / usually', ea:['generally','as usual']},
+  {fr:'la porte', en:'the door'},
+  {fr:'briller', en:'to shine', ea:['to sparkle','to glow']},
+  {fr:'entendre', en:'to hear'},
+  {fr:'mon enfance', en:'my childhood'},
+  {fr:'chez', en:'at (someone’s house)', ea:['at','at the house of','at someone’s house','at someones house','at someone’s place','to someone’s house','at the home of']},
+  {fr:'la copine', en:'the (female) friend', ea:['female friend','friend','girlfriend','the friend','a female friend','the girlfriend'], fa:['une copine','copine']},
+  // Good phrases
+  {fr:'quelque chose de cool', en:'something cool'},
+  {fr:'j’ai besoin d’un / d’une', en:'I need a', ea:['i need','i need an'], fa:['j’ai besoin de','j’ai besoin d’un','j’ai besoin d’une','j’ai besoin d’un(e)']},
+  {fr:'la cuisine maison', en:'homemade food', ea:['home cooking','home-made food','home made food','homemade cooking'], fa:['cuisine maison']},
+  {fr:'assez de', en:'enough (of)', ea:['enough','enough of']},
+  {fr:'demander de', en:'to ask to', ea:['to ask','to ask someone to','to ask (someone) to'], fa:['demander à quelqu’un de']},
+  {fr:'être en train de (+ infinitive)', en:'to be in the middle of doing something', ea:['to be in the middle of','to be in the process of','to be busy doing','to be doing','to be in the middle of doing'], fa:['être en train de','etre en train de']},
+];
+
+const KEY = 'y8-vocab-quiz-v1';
+const $ = id => document.getElementById(id);
+
+// ---------- answer checking ----------
+const ARTICLES_EN = /^(to|the|a|an|some|my|your|one's|oneself)\s+/;
+const ARTICLES_FR = /^(le|la|les|l'|un|une|du|de la|des|se|s')\s*/;
+function base(s) {
+  return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .replace(/[’‘`]/g, "'").replace(/\(\+ ?infinitive\)/g, '').replace(/[()]/g, ' ')
+    .replace(/[.,!?;:"]/g, ' ').replace(/-/g, ' ').replace(/\s+/g, ' ').trim();
+}
+function strip(s, fr) {
+  let t = base(s), prev;
+  const re = fr ? ARTICLES_FR : ARTICLES_EN;
+  do { prev = t; t = t.replace(re, '').trim(); } while (t !== prev);
+  return t.replace(/\s*\b(something|someone|sth|sb)\b\s*/g, ' ').replace(/\s+/g, ' ').trim();
+}
+function variants(display, extra) {
+  const out = new Set();
+  const parts = [display, ...display.split('/'), ...(extra || [])];
+  for (const p of parts) {
+    out.add(p.trim());
+    out.add(p.replace(/\([^)]*\)/g, '').trim()); // without the bracketed bit
+    out.add(p.replace(/[()]/g, '').trim());       // with it
+  }
+  return [...out].filter(Boolean);
+}
+function lev(a, b) {
+  const m = a.length, n = b.length; if (!m) return n; if (!n) return m;
+  let prev = Array.from({length: n + 1}, (_, j) => j);
+  for (let i = 1; i <= m; i++) {
+    const cur = [i];
+    for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j-1] + 1, prev[j-1] + (a[i-1] === b[j-1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[n];
+}
+// returns {ok, typo, accent}
+function judge(input, w, toFrench) {
+  const raw = input.trim(); if (!raw) return {ok: false};
+  const display = toFrench ? w.fr : w.en, extra = toFrench ? w.fa : w.ea;
+  const vs = variants(display, extra);
+  const plain = s => s.toLowerCase().replace(/[’‘`]/g, "'").replace(/\s+/g, ' ').trim();
+  // exact (keeping accents) → fully right
+  const exactAcc = vs.some(v => plain(v).replace(/[()]/g,'').replace(/\(\+ ?infinitive\)/,'') === plain(raw));
+  const target = strip(raw, toFrench);
+  let best = Infinity;
+  for (const v of vs) {
+    const sv = strip(v, toFrench);
+    if (!sv) continue;
+    if (sv === target) best = 0;
+    else best = Math.min(best, lev(sv, target) + (sv.length < 5 ? 9 : 0)); // no typo allowance on short words
+  }
+  const allow = target.length >= 10 ? 2 : 1;
+  if (best === 0) {
+    // accents: right letters but accent missing / wrong
+    const accentSlip = toFrench && !exactAcc && /[àâçéèêëîïôûùü]/i.test(display) && !vs.some(v => plain(v).includes(plain(raw)));
+    return {ok: true, accent: accentSlip};
+  }
+  if (best <= allow) return {ok: true, typo: true};
+  return {ok: false};
+}
+
+// ---------- quiz state ----------
+let S;
+function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function newState(mode) {
+  const idx = shuffle(WORDS.map((_, i) => i));
+  return {mode, round: 1, queue: idx, pos: 0, missed: [], dirs: idx.map(() => pickDir(mode)), totalWrong: 0, firstTryRight: 0, done: false};
+}
+function pickDir(mode) { return mode === 'mix' ? (Math.random() < .5 ? 'fe' : 'ef') : mode; }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+function load() {
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.queue) && s.queue.every(i => WORDS[i])) return s; } catch (e) {}
+  return null;
+}
+
+let answered = false, lastWrongWasMarked = false;
+
+function render() {
+  $('sRound').textContent = S.round;
+  $('sLeft').textContent = S.queue.length - S.pos;
+  $('sWrong').textContent = S.missed.length;
+  $('bar').style.width = (S.pos / S.queue.length * 100) + '%';
+  document.querySelectorAll('#modes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === S.mode));
+
+  if (S.pos >= S.queue.length) { showBetween(); return; }
+  $('quiz').hidden = false; $('between').hidden = true;
+  const w = WORDS[S.queue[S.pos]], dir = S.dirs[S.pos], toFr = dir === 'ef';
+  $('dir').textContent = toFr ? 'English → French' : 'French → English';
+  $('pos').textContent = (S.round === 1 ? 'Every word' : 'Ones you missed') + ' · ' + (S.pos + 1) + ' of ' + S.queue.length;
+  $('prompt').textContent = toFr ? w.en : w.fr;
+  $('hint').hidden = true;
+  $('answer').value = ''; $('answer').className = ''; $('answer').disabled = false;
+  $('answer').placeholder = toFr ? 'Type it in French' : 'Type the meaning in English';
+  $('accents').hidden = !toFr;
+  $('fb').hidden = true; $('after').hidden = true; $('override').hidden = true;
+  $('check').hidden = false; $('skipRow').hidden = false;
+  answered = false;
+  $('answer').focus();
+}
+
+function submit(gaveUp) {
+  if (answered) { next(); return; }
+  const w = WORDS[S.queue[S.pos]], toFr = S.dirs[S.pos] === 'ef';
+  const val = $('answer').value;
+  if (!gaveUp && !val.trim()) { $('answer').focus(); return; }
+  const r = gaveUp ? {ok: false} : judge(val, w, toFr);
+  answered = true;
+  $('answer').disabled = true;
+  $('answer').className = r.ok ? 'ok' : 'no';
+  $('check').hidden = true; $('skipRow').hidden = true;
+  const right = toFr ? w.fr : w.en;
+  const other = toFr ? w.en : w.fr;
+  let html;
+  if (r.ok) {
+    html = `<strong>✓ Correct</strong><div class="ans">${esc(right)}</div>`;
+    if (r.typo) html += `<div class="warn">Counted, but check the spelling: you wrote “${esc(val.trim())}”.</div>`;
+    if (r.accent) html += `<div class="warn">Counted, but watch the accents: <b>${esc(right)}</b>.</div>`;
+  } else {
+    html = `<strong>${gaveUp ? 'The answer was' : '✗ Not quite'}</strong><div class="ans">${esc(right)}</div><div class="note">${esc(other)}${gaveUp || !val.trim() ? '' : ' · you wrote “' + esc(val.trim()) + '”'} · this one comes back next round</div>`;
+    S.missed.push(S.queue[S.pos]);
+    S.totalWrong++;
+    $('override').hidden = gaveUp;
+  }
+  if (r.ok && S.round === 1) S.firstTryRight++;
+  $('fb').className = 'feedback ' + (r.ok ? 'ok' : 'no');
+  $('fb').innerHTML = html; $('fb').hidden = false;
+  $('after').hidden = false;
+  $('sWrong').textContent = S.missed.length;
+  save();
+  $('next').focus();
+}
+
+function override() {
+  // undo the "wrong" for the current word
+  const i = S.missed.lastIndexOf(S.queue[S.pos]);
+  if (i >= 0) { S.missed.splice(i, 1); S.totalWrong--; if (S.round === 1) S.firstTryRight++; }
+  $('fb').className = 'feedback ok';
+  $('fb').querySelector('strong').textContent = '✓ Counted as right';
+  const note = $('fb').querySelector('.note'); if (note) note.remove();
+  $('answer').className = 'ok';
+  $('override').hidden = true;
+  $('sWrong').textContent = S.missed.length;
+  save();
+  $('next').focus();
+}
+
+function next() { S.pos++; save(); render(); }
+
+function showBetween() {
+  $('quiz').hidden = true; $('between').hidden = false;
+  const list = $('bList'); list.innerHTML = '';
+  if (S.missed.length === 0) {
+    $('bTitle').textContent = S.round === 1 ? 'Parfait ! All 48 right first time.' : 'Bravo ! You’ve got every word now.';
+    $('bText').textContent = S.round === 1
+      ? 'Every single word right in round 1.'
+      : `Round 1: ${S.firstTryRight} of ${WORDS.length} right first time. It took ${S.round} rounds to get the rest.`;
+    $('bGo').textContent = 'Start a new quiz';
+    $('bGo').onclick = () => restart(S.mode);
+  } else {
+    const n = S.missed.length;
+    $('bTitle').textContent = `Round ${S.round} done: ${n} to practise`;
+    $('bText').textContent = S.round === 1
+      ? `You got ${WORDS.length - n} of ${WORDS.length} right. Next, just the ${n} you missed, in a new order, until you get them all.`
+      : `Still ${n} to get. Here they are again, in a new order.`;
+    for (const i of S.missed) {
+      const li = document.createElement('li');
+      li.innerHTML = `<span>${esc(WORDS[i].fr)}</span><span>${esc(WORDS[i].en)}</span>`;
+      list.appendChild(li);
+    }
+    $('bGo').textContent = `Start round ${S.round + 1} →`;
+    $('bGo').onclick = startNextRound;
+  }
+  $('bGo').focus();
+}
+
+function startNextRound() {
+  const q = shuffle(S.missed);
+  S.round++; S.queue = q; S.pos = 0; S.missed = []; S.dirs = q.map(() => pickDir(S.mode));
+  save(); render();
+}
+function restart(mode) { S = newState(mode || S.mode); save(); render(); }
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+// ---------- wiring ----------
+$('form').addEventListener('submit', e => { e.preventDefault(); submit(false); });
+$('dontknow').addEventListener('click', () => submit(true));
+$('next').addEventListener('click', next);
+$('override').addEventListener('click', override);
+$('restart').addEventListener('click', () => { if (confirm('Start the quiz again from round 1?')) restart(); });
+$('accents').addEventListener('click', e => {
+  if (e.target.tagName !== 'BUTTON') return;
+  const a = $('answer'), s = a.selectionStart ?? a.value.length, en = a.selectionEnd ?? s;
+  a.value = a.value.slice(0, s) + e.target.textContent + a.value.slice(en);
+  a.focus(); a.setSelectionRange(s + 1, s + 1);
+});
+$('modes').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.dataset.mode === S.mode) return;
+  if (S.pos > 0 || S.round > 1) { if (!confirm('Changing direction starts a new quiz. Carry on?')) return; }
+  restart(b.dataset.mode);
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && answered && document.activeElement !== $('override') && !$('quiz').hidden && document.activeElement !== $('next')) { e.preventDefault(); next(); }
+});
+
+S = load() || newState('fe');
+render();
+</script>
+</body>
+</html>
