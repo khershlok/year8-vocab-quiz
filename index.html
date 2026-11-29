@@ -130,7 +130,7 @@ footer { color: var(--muted); font-size: .82rem; display: flex; justify-content:
 
   <footer>
     <span>Press Enter to check, Enter again for the next word.</span>
-    <button class="ghost" id="restart" type="button">Start again</button>
+    <button class="ghost" id="restart" type="button">Reset</button>
   </footer>
 </div>
 
@@ -166,7 +166,7 @@ const WORDS = [
   {fr:'casser', en:'to break'},
   {fr:'dormir', en:'to sleep'},
   {fr:'rêver de', en:'to dream of', ea:['to dream about','to dream'], fa:['rêver']},
-  {fr:'commencer à (+ infinitive)', en:'to start to', ea:['to begin to','to start','to begin','to start doing','to begin doing'], fa:['commencer à','commencer a','commencer']},
+  {fr:'commencer à (+ infinitive)', en:'to start to', ea:['to begin to','to start','to begin','to start doing','to begin doing'], fa:['commencer à','commencer']},
   {fr:'pleurer', en:'to cry', ea:['to weep']},
   {fr:'se mettre à', en:'to start doing something', ea:['to start','to begin','to start to','to begin to','to start doing','to begin doing something','to set about']},
   {fr:'le couloir', en:'the corridor', ea:['the hallway','the hall','the hall way'], fa:['couloir','un couloir']},
@@ -189,7 +189,7 @@ const WORDS = [
   {fr:'la cuisine maison', en:'homemade food', ea:['home cooking','home-made food','home made food','homemade cooking'], fa:['cuisine maison']},
   {fr:'assez de', en:'enough (of)', ea:['enough','enough of']},
   {fr:'demander de', en:'to ask to', ea:['to ask','to ask someone to','to ask (someone) to'], fa:['demander à quelqu’un de']},
-  {fr:'être en train de (+ infinitive)', en:'to be in the middle of doing something', ea:['to be in the middle of','to be in the process of','to be busy doing','to be doing','to be in the middle of doing'], fa:['être en train de','etre en train de']},
+  {fr:'être en train de (+ infinitive)', en:'to be in the middle of doing something', ea:['to be in the middle of','to be in the process of','to be busy doing','to be doing','to be in the middle of doing'], fa:['être en train de']},
 ];
 
 const KEY = 'y8-vocab-quiz-v1';
@@ -198,13 +198,14 @@ const $ = id => document.getElementById(id);
 // ---------- answer checking ----------
 const ARTICLES_EN = /^(to|the|a|an|some|my|your|one's|oneself)\s+/;
 const ARTICLES_FR = /^(le|la|les|l'|un|une|du|de la|des|se|s')\s*/;
-function base(s) {
-  return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+function base(s, keepAccents) {
+  const t = s.toLowerCase().normalize(keepAccents ? 'NFC' : 'NFD');
+  return (keepAccents ? t : t.replace(/[̀-ͯ]/g, ''))
     .replace(/[’‘`]/g, "'").replace(/\(\+ ?infinitive\)/g, '').replace(/[()]/g, ' ')
     .replace(/[.,!?;:"]/g, ' ').replace(/-/g, ' ').replace(/\s+/g, ' ').trim();
 }
-function strip(s, fr) {
-  let t = base(s), prev;
+function strip(s, fr, keepAccents) {
+  let t = base(s, keepAccents), prev;
   const re = fr ? ARTICLES_FR : ARTICLES_EN;
   do { prev = t; t = t.replace(re, '').trim(); } while (t !== prev);
   return t.replace(/\s*\b(something|someone|sth|sb)\b\s*/g, ' ').replace(/\s+/g, ' ').trim();
@@ -234,9 +235,13 @@ function judge(input, w, toFrench) {
   const raw = input.trim(); if (!raw) return {ok: false};
   const display = toFrench ? w.fr : w.en, extra = toFrench ? w.fa : w.ea;
   const vs = variants(display, extra);
-  const plain = s => s.toLowerCase().replace(/[’‘`]/g, "'").replace(/\s+/g, ' ').trim();
-  // exact (keeping accents) → fully right
-  const exactAcc = vs.some(v => plain(v).replace(/[()]/g,'').replace(/\(\+ ?infinitive\)/,'') === plain(raw));
+  if (toFrench) {
+    // French answers: accents and spelling both count
+    const t = strip(raw, true, true);
+    if (vs.some(v => strip(v, true, true) === t)) return {ok: true};
+    if (vs.some(v => strip(v, true) === strip(raw, true))) return {ok: false, accent: true};
+    return {ok: false};
+  }
   const target = strip(raw, toFrench);
   let best = Infinity;
   for (const v of vs) {
@@ -246,11 +251,7 @@ function judge(input, w, toFrench) {
     else best = Math.min(best, lev(sv, target) + (sv.length < 5 ? 9 : 0)); // no typo allowance on short words
   }
   const allow = target.length >= 10 ? 2 : 1;
-  if (best === 0) {
-    // accents: right letters but accent missing / wrong
-    const accentSlip = toFrench && !exactAcc && /[àâçéèêëîïôûùü]/i.test(display) && !vs.some(v => plain(v).includes(plain(raw)));
-    return {ok: true, accent: accentSlip};
-  }
+  if (best === 0) return {ok: true};
   if (best <= allow) return {ok: true, typo: true};
   return {ok: false};
 }
@@ -263,9 +264,10 @@ function newState(mode) {
   return {mode, round: 1, queue: idx, pos: 0, missed: [], dirs: idx.map(() => pickDir(mode)), totalWrong: 0, firstTryRight: 0, done: false};
 }
 function pickDir(mode) { return mode === 'mix' ? (Math.random() < .5 ? 'fe' : 'ef') : mode; }
-function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+// Starts fresh every visit: nothing is kept between visits (and old saved progress is cleared).
+try { localStorage.removeItem(KEY); } catch (e) {}
+function save() {}
 function load() {
-  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && Array.isArray(s.queue) && s.queue.every(i => WORDS[i])) return s; } catch (e) {}
   return null;
 }
 
@@ -310,12 +312,11 @@ function submit(gaveUp) {
   if (r.ok) {
     html = `<strong>✓ Correct</strong><div class="ans">${esc(right)}</div>`;
     if (r.typo) html += `<div class="warn">Counted, but check the spelling: you wrote “${esc(val.trim())}”.</div>`;
-    if (r.accent) html += `<div class="warn">Counted, but watch the accents: <b>${esc(right)}</b>.</div>`;
   } else {
-    html = `<strong>${gaveUp ? 'The answer was' : '✗ Not quite'}</strong><div class="ans">${esc(right)}</div><div class="note">${esc(other)}${gaveUp || !val.trim() ? '' : ' · you wrote “' + esc(val.trim()) + '”'} · this one comes back next round</div>`;
+    html = `<strong>${gaveUp ? 'The answer was' : r.accent ? '✗ Check the accents: they count' : '✗ Not quite'}</strong><div class="ans">${esc(right)}</div><div class="note">${esc(other)}${gaveUp || !val.trim() ? '' : ' · you wrote “' + esc(val.trim()) + '”'} · this one comes back next round</div>`;
     S.missed.push(S.queue[S.pos]);
     S.totalWrong++;
-    $('override').hidden = gaveUp;
+    $('override').hidden = gaveUp || r.accent;
   }
   if (r.ok && S.round === 1) S.firstTryRight++;
   $('fb').className = 'feedback ' + (r.ok ? 'ok' : 'no');
@@ -382,7 +383,7 @@ $('form').addEventListener('submit', e => { e.preventDefault(); submit(false); }
 $('dontknow').addEventListener('click', () => submit(true));
 $('next').addEventListener('click', next);
 $('override').addEventListener('click', override);
-$('restart').addEventListener('click', () => { if (confirm('Start the quiz again from round 1?')) restart(); });
+$('restart').addEventListener('click', () => restart());
 $('accents').addEventListener('click', e => {
   if (e.target.tagName !== 'BUTTON') return;
   const a = $('answer'), s = a.selectionStart ?? a.value.length, en = a.selectionEnd ?? s;
